@@ -23,4 +23,8 @@ LANGUAGE_SERVERS = {
         "command": ["asm-lsp"],
         "language_id": "asm",
     },
+    ".zig": {
+        "command": ["zls"],
+        "language_id": "zig",
+    },
 }

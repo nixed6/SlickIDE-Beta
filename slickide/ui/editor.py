@@ -157,7 +157,7 @@ class CodeEditor(QPlainTextEdit):
             ext = self.file_path.rsplit(".", 1)[-1].lower()
             if ext in ("asm", "s"):
                 comment_prefix = ";"
-            elif ext in ("c", "h", "hpp", "cpp", "cc", "java", "js", "ts"):
+            elif ext in ("c", "h", "hpp", "cpp", "cc", "java", "js", "ts", "rs", "zig"):
                 comment_prefix = "//"
 
         # Work on all selected lines (or current line if no selection)

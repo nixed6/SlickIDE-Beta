@@ -5,6 +5,7 @@ from ui.syntax.cpp import CppHighlighter
 from ui.syntax.rust import RustHighlighter
 from ui.syntax.java import JavaHighlighter
 from ui.syntax.asm import AsmHighlighter
+from ui.syntax.zig import ZigHighlighter
 
 
 def apply_syntax_highlighter(editor, file_path):
@@ -26,6 +27,9 @@ def apply_syntax_highlighter(editor, file_path):
 
     elif extension in [".asm", ".s"]:
         AsmHighlighter(document)
+
+    elif extension == ".zig":
+        ZigHighlighter(document)
 
     else:
         # No highlighting
