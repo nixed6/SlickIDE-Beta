@@ -10,6 +10,7 @@ from PySide6.QtGui import QAction, QKeySequence
 from ui.editor import EditorTabs
 from ui.file_explorer import FileExplorer
 from ui.terminal import Terminal
+from ui.settings_bar import SettingsBar
 from core.commands import CommandRegistry
 from core.lsp.manager import LSPManager
 from ui.syntax.manager import apply_syntax_highlighter
@@ -37,6 +38,10 @@ class MainWindow(QMainWindow):
     # ------------------------
 
     def _setup_ui(self):
+        # Settings Bar
+        self.settings_bar = SettingsBar()
+        self.settings_bar.settings_changed.connect(self._apply_settings)
+        
         # Central Editor
         self.editor_tabs = EditorTabs()
         self.setCentralWidget(self.editor_tabs)
@@ -73,6 +78,9 @@ class MainWindow(QMainWindow):
 
     def _create_menu(self):
         menu = self.menuBar()
+        
+        # Add settings bar to menu bar
+        menu.setCornerWidget(self.settings_bar, Qt.TopLeftCorner)
 
         # ----- File Menu -----
         file_menu = menu.addMenu("File")
@@ -235,3 +243,40 @@ class MainWindow(QMainWindow):
         line = cursor.blockNumber() + 1
         col = cursor.positionInBlock() + 1
         self.position_label.setText(f"Ln {line}, Col {col}")
+
+    def _apply_settings(self, settings):
+        """Apply settings changes to the application."""
+        print(f"Applying settings: {settings}")  # Debug output
+        
+        # Apply tab size to all editors
+        if 'tab_size' in settings:
+            tab_size = settings['tab_size']
+            for i in range(self.editor_tabs.count()):
+                editor = self.editor_tabs.widget(i)
+                if editor and hasattr(editor, 'fontMetrics'):
+                    # Calculate tab width in pixels
+                    tab_width = tab_size * editor.fontMetrics().horizontalAdvance(" ")
+                    editor.setTabStopDistance(tab_width)
+                    print(f"Set tab size to {tab_size} for editor {i}")
+        
+        # Apply auto-save setting
+        if 'auto_save' in settings:
+            self.editor_tabs.enable_auto_save(settings['auto_save'])
+            print(f"Auto-save {'enabled' if settings['auto_save'] else 'disabled'}")
+        
+        # Apply line numbers setting
+        if 'line_numbers' in settings:
+            show_line_numbers = settings['line_numbers']
+            for i in range(self.editor_tabs.count()):
+                editor = self.editor_tabs.widget(i)
+                if editor and hasattr(editor, 'line_number_area'):
+                    editor.line_number_area.setVisible(show_line_numbers)
+                    editor.update_line_number_area_width(0)
+                    print(f"Line numbers {'shown' if show_line_numbers else 'hidden'} for editor {i}")
+        
+        # Apply terminal font size
+        if 'terminal_font_size' in settings:
+            font = self.terminal.font()
+            font.setPointSize(settings['terminal_font_size'])
+            self.terminal.setFont(font)
+            print(f"Terminal font size set to {settings['terminal_font_size']}")

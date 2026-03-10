@@ -6,7 +6,7 @@ from PySide6.QtWidgets import (
     QTextEdit,
 )
 from PySide6.QtGui import QFont, QPainter, QColor, QTextFormat, QTextCursor
-from PySide6.QtCore import QRect, QSize, Qt
+from PySide6.QtCore import QRect, QSize, Qt, QTimer
 from ui.syntax.manager import apply_syntax_highlighter
 
 class LineNumberArea(QWidget):
@@ -283,6 +283,13 @@ class EditorTabs(QTabWidget):
         self.setTabsClosable(True)
         self.tabCloseRequested.connect(self._on_tab_close_requested)
         self._open_files = {}
+        
+        # Auto-save setup
+        self._auto_save_enabled = False
+        self._auto_save_timer = QTimer()
+        self._auto_save_timer.timeout.connect(self._auto_save)
+        self._auto_save_interval = 2000  # 2 seconds
+        self._modified_editors = set()
 
     def _on_tab_close_requested(self, index):
         widget = self.widget(index)
@@ -293,6 +300,7 @@ class EditorTabs(QTabWidget):
 
     def new_tab(self, title="Untitled"):
         editor = CodeEditor()
+        editor.textChanged.connect(lambda: self._on_text_changed(editor))
         index = self.addTab(editor, title)
         self.setCurrentIndex(index)
         return editor
@@ -346,3 +354,37 @@ class EditorTabs(QTabWidget):
 
             # Apply appropriate syntax highlighting for the new extension
             apply_syntax_highlighter(editor, file_path)
+
+    def enable_auto_save(self, enabled):
+        """Enable or disable auto-save functionality."""
+        self._auto_save_enabled = enabled
+        if enabled:
+            self._auto_save_timer.start(self._auto_save_interval)
+        else:
+            self._auto_save_timer.stop()
+    
+    def set_auto_save_interval(self, milliseconds):
+        """Set the auto-save interval in milliseconds."""
+        self._auto_save_interval = milliseconds
+        if self._auto_save_timer.isActive():
+            self._auto_save_timer.start(milliseconds)
+    
+    def _on_text_changed(self, editor):
+        """Track which editors have been modified."""
+        if editor.file_path:  # Only track saved files
+            self._modified_editors.add(editor)
+    
+    def _auto_save(self):
+        """Auto-save all modified editors with file paths."""
+        if not self._auto_save_enabled:
+            return
+        
+        for editor in list(self._modified_editors):
+            if editor.file_path:
+                try:
+                    with open(editor.file_path, "w", encoding="utf-8") as f:
+                        f.write(editor.toPlainText())
+                except Exception as e:
+                    print(f"Auto-save failed for {editor.file_path}: {e}")
+        
+        self._modified_editors.clear()
